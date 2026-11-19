@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: bot-monster
+    runtime: python
+    plan: free
+    region: virginia
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot_monster_discord.py
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # Preenchidos no painel do Render na hora de criar (não ficam no GitHub)
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: CANAL_ID
+        sync: false

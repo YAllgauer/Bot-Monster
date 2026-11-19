@@ -1,0 +1,17 @@
+# Segredos e dados locais - NUNCA subir
+token.txt
+.env
+*.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Gerados pelo treino (ia_latas/treinar_monster.py)
+ia_latas/dataset/
+ia_latas/dataset_monster/
+ia_latas/runs/
+*.log
+yolov8n.pt
