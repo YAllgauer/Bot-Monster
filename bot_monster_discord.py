@@ -135,17 +135,29 @@ def anexos_de_imagem(message: discord.Message):
     ]
 
 
-async def contar_monsters_nas_imagens(anexos) -> int:
-    """Quantas das imagens têm Monster (cada imagem conta no máximo 1)."""
-    encontrados = 0
+async def analisar_imagens(anexos) -> list:
+    """Confiança de 'monster' (0 a 1) de cada imagem; None se a imagem não pôde ser lida."""
+    confiancas = []
     for anexo in anexos:
         try:
             dados = await anexo.read()
-            if await asyncio.to_thread(tem_monster, dados):
-                encontrados += 1
+            confiancas.append(await asyncio.to_thread(confianca_monster, dados))
         except Exception as erro:  # imagem corrompida, falha de download etc.
             print(f"Erro ao analisar imagem {anexo.filename}: {erro}")
-    return encontrados
+            confiancas.append(None)
+    return confiancas
+
+
+def texto_confianca(confiancas) -> str:
+    """Linha com a probabilidade de Monster que a IA deu para cada foto."""
+    partes = []
+    for i, c in enumerate(confiancas, 1):
+        prefixo = f"foto {i}: " if len(confiancas) > 1 else ""
+        if c is None:
+            partes.append(f"{prefixo}não consegui ler")
+        else:
+            partes.append(f"{prefixo}{c:.0%} {'✅' if c >= CONFIANCA_MIN else '❌'}")
+    return f"🔍 Probabilidade de Monster: {' | '.join(partes)}"
 
 
 def plural(n):
@@ -599,11 +611,15 @@ async def on_message(message: discord.Message):
         if not imagens:
             return
         async with message.channel.typing():
-            qtd = await contar_monsters_nas_imagens(imagens)
+            confiancas = await analisar_imagens(imagens)
+        qtd = sum(1 for c in confiancas if c is not None and c >= CONFIANCA_MIN)
+        linha_ia = texto_confianca(confiancas)
         if qtd == 0:
-            await message.reply(random.choice(FRASES_SEM_MONSTER).format(nome=nome))
+            await message.reply(
+                random.choice(FRASES_SEM_MONSTER).format(nome=nome) + "\n" + linha_ia
+            )
             return
-        await registrar(message, qtd)
+        await registrar(message, qtd, linha_ia)
         return
 
     if qtd == 0:
@@ -618,8 +634,9 @@ async def on_message(message: discord.Message):
     await registrar(message, qtd)
 
 
-async def registrar(message: discord.Message, qtd: int):
-    """Grava qtd monstros para o autor da mensagem e responde com o ranking."""
+async def registrar(message: discord.Message, qtd: int, linha_ia: str = None):
+    """Grava qtd monstros para o autor da mensagem e responde com o ranking.
+    linha_ia: probabilidade dada pela IA, quando o registro veio de foto."""
     nome = message.author.display_name
     guild_id = message.guild.id
     user_id = message.author.id
@@ -660,6 +677,8 @@ async def registrar(message: discord.Message, qtd: int):
     if dia_antes == 0 and atual in MARCOS_STREAK:
         linhas.append(f"🔥 {nome} está numa sequência de {atual} dias seguidos!")
 
+    if linha_ia:
+        linhas.insert(1, linha_ia)
     await message.reply("\n".join(linhas) + "\n\n" + ranking_txt)
     await sincronizar_cargos(message.guild, message.channel)
 
