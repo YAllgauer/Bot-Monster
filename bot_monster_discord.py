@@ -618,10 +618,9 @@ class MonsterBot(discord.Client):
         super().__init__(intents=intents)
         self.tree = app_commands.CommandTree(self)
         self.ultima_conexao_ok = time.monotonic()  # última vez que a conexão com o Discord estava viva
+        self.bloqueado_ate = 0.0  # enquanto > agora, está esperando o Discord liberar o IP (429)
 
     async def setup_hook(self):
-        if PORTA_HTTP:
-            await self.iniciar_servidor_http()
         await self.tree.sync()
 
     def conexao_viva(self) -> bool:
@@ -641,6 +640,12 @@ class MonsterBot(discord.Client):
         o serviço sozinho e o UptimeRobot avisa por e-mail."""
         async def status(_request):
             agora = time.monotonic()
+            if self.bloqueado_ate > agora:
+                # Esperando de propósito: responder 200 para o Render não reiniciar e tentar cedo demais
+                return web.Response(
+                    text=f"Bot Monster: Discord bloqueou o IP (429), nova tentativa em "
+                    f"{(self.bloqueado_ate - agora) / 60:.0f} min"
+                )
             if self.conexao_viva():
                 self.ultima_conexao_ok = agora
                 return web.Response(text="Bot Monster: conectado")
@@ -940,5 +945,30 @@ async def desfazer(interaction: discord.Interaction):
         await atualizar_painel(interaction.guild_id)
 
 
+# Quando o Discord bloqueia o IP (429 global, comum no IP compartilhado do Render grátis),
+# tentar de novo na hora só prolonga o bloqueio. Então espera antes de sair e deixar o Render religar.
+ESPERA_BLOQUEIO = int(os.environ.get("ESPERA_BLOQUEIO", 15 * 60))
+
+
+async def main():
+    # O servidor HTTP sobe antes do login, para o health check responder mesmo se o login falhar
+    if PORTA_HTTP:
+        await bot.iniciar_servidor_http()
+    try:
+        async with bot:
+            await bot.start(TOKEN)
+    except discord.HTTPException as erro:
+        if erro.status != 429:
+            raise
+        bot.bloqueado_ate = time.monotonic() + ESPERA_BLOQUEIO
+        print(
+            f"Discord bloqueou o IP temporariamente (429). Esperando {ESPERA_BLOQUEIO // 60} min "
+            "antes de tentar de novo."
+        )
+        await asyncio.sleep(ESPERA_BLOQUEIO)
+        raise SystemExit(1)  # o Render reinicia o processo e ele tenta entrar de novo
+
+
 if __name__ == "__main__":
-    bot.run(TOKEN)
+    discord.utils.setup_logging()  # mesmos logs que o bot.run() mostrava
+    asyncio.run(main())
