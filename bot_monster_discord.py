@@ -4,6 +4,7 @@ import random
 import re
 import sqlite3
 import threading
+import time
 from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -616,17 +617,41 @@ class MonsterBot(discord.Client):
         intents.message_content = True  # precisa ativar também no Developer Portal
         super().__init__(intents=intents)
         self.tree = app_commands.CommandTree(self)
+        self.ultima_conexao_ok = time.monotonic()  # última vez que a conexão com o Discord estava viva
 
     async def setup_hook(self):
         if PORTA_HTTP:
             await self.iniciar_servidor_http()
         await self.tree.sync()
 
+    def conexao_viva(self) -> bool:
+        """True se o gateway do Discord está aberto e respondendo aos heartbeats.
+        (is_ready() sozinho não serve: continua True mesmo depois que a conexão cai.)"""
+        ws = self.ws
+        if not self.is_ready() or self.is_closed() or ws is None or not ws.open:
+            return False
+        batimento = getattr(ws, "_keep_alive", None)
+        if batimento is None or not batimento.interval:
+            return False
+        return time.perf_counter() - batimento._last_ack < batimento.interval * 3
+
     async def iniciar_servidor_http(self):
-        """Servidor mínimo para o Render: health check e pinger (ex.: UptimeRobot) em / e /health."""
+        """Servidor mínimo para o Render: health check e pinger (ex.: UptimeRobot) em / e /health.
+        Responde 503 se o bot ficar mais de 3 min sem conexão com o Discord; aí o Render reinicia
+        o serviço sozinho e o UptimeRobot avisa por e-mail."""
         async def status(_request):
-            estado = "conectado" if self.is_ready() else "iniciando"
-            return web.Response(text=f"Bot Monster: {estado}")
+            agora = time.monotonic()
+            if self.conexao_viva():
+                self.ultima_conexao_ok = agora
+                return web.Response(text="Bot Monster: conectado")
+            sem_conexao = agora - self.ultima_conexao_ok
+            if sem_conexao > 180:
+                print(f"Health check: sem conexão com o Discord há {sem_conexao:.0f}s")
+                return web.Response(
+                    status=503, text=f"Bot Monster: sem conexão com o Discord há {sem_conexao:.0f}s"
+                )
+            estado = "reconectando" if self.is_ready() else "iniciando"
+            return web.Response(text=f"Bot Monster: {estado} ({sem_conexao:.0f}s)")
 
         app = web.Application()
         app.router.add_get("/", status)
@@ -679,6 +704,16 @@ async def checar_fim_de_mes():
 @checar_fim_de_mes.before_loop
 async def antes_do_loop():
     await bot.wait_until_ready()
+
+
+@bot.event
+async def on_disconnect():
+    print("Conexão com o Discord caiu; o discord.py vai tentar reconectar.")
+
+
+@bot.event
+async def on_resumed():
+    print("Conexão com o Discord retomada.")
 
 
 @bot.event
