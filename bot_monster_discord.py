@@ -503,6 +503,113 @@ async def sincronizar_cargos(guild, canal=None):
         await avisar_cargos(guild, canal)
 
 
+# ---------- Painel: mensagem fixada no canal com o ranking, atualizada sozinha ----------
+# O painel é achado pela própria mensagem (fixada, começando com o marcador), não pelo banco,
+# porque no plano grátis do Render o banco é apagado a cada reinício.
+MARCADOR_PAINEL = "📌 **Ranking ao vivo"
+PAINEIS = {}  # guild_id -> discord.Message do painel
+TEXTO_PAINEL = {}  # guild_id -> último texto publicado (sem o horário), para só editar quando mudar
+_trava_painel = asyncio.Lock()
+LIMITE_DISCORD = 2000
+
+
+def canal_do_servidor(guild_id):
+    """Canal das latas: CANAL_ID, ou o último canal em que alguém registrou."""
+    canal_id = CANAL_ID
+    if not canal_id:
+        with conectar() as conn:
+            row = conn.execute("SELECT canal_id FROM canais WHERE guild_id=?", (guild_id,)).fetchone()
+        canal_id = row[0] if row else None
+    canal = bot.get_channel(canal_id) if canal_id else None
+    if canal is None or getattr(canal, "guild", None) is None or canal.guild.id != guild_id:
+        return None
+    return canal
+
+
+def texto_painel(guild_id):
+    """Conteúdo do painel, sem a linha do horário."""
+    titulo = f"{MARCADOR_PAINEL} - {mes_formatado(mes_atual())}**"
+    with conectar() as conn:
+        ranking = montar_ranking(conn, guild_id, titulo=titulo)
+        total = conn.execute(
+            "SELECT COALESCE(SUM(qtd),0) FROM registros WHERE chat_id=? AND substr(criado_em,1,7)=?",
+            (guild_id, mes_atual()),
+        ).fetchone()[0]
+    if not ranking:
+        return f"{titulo}\nNinguém registrou nada este mês ainda. Manda a foto da sua lata! 🥤"
+    texto = f"{ranking}\n🥤 Total do servidor: {plural(total)}"
+    if len(texto) > LIMITE_DISCORD - 60:
+        texto = texto[: LIMITE_DISCORD - 80].rsplit("\n", 1)[0] + "\n…"
+    return texto
+
+
+async def encontrar_painel(canal):
+    """Procura o painel do bot nas mensagens fixadas e, se não achar, no histórico recente."""
+    def eh_painel(msg):
+        return msg.author.id == bot.user.id and msg.content.startswith(MARCADOR_PAINEL)
+
+    try:
+        async for msg in canal.pins(limit=50):
+            if eh_painel(msg):
+                return msg
+    except discord.HTTPException:
+        pass
+    try:
+        async for msg in canal.history(limit=200):
+            if eh_painel(msg):
+                return msg
+    except discord.HTTPException:
+        pass
+    return None
+
+
+async def atualizar_painel(guild_id):
+    """Cria ou edita o painel do ranking no canal das latas."""
+    async with _trava_painel:
+        canal = canal_do_servidor(guild_id)
+        if canal is None:
+            return
+        texto = texto_painel(guild_id)
+        painel = PAINEIS.get(guild_id)
+        if painel is not None and painel.channel.id != canal.id:
+            painel = None  # canal das latas mudou
+        if painel is not None and TEXTO_PAINEL.get(guild_id) == texto:
+            return  # nada mudou
+        if painel is None:
+            painel = await encontrar_painel(canal)
+
+        conteudo = f"{texto}\n\n-# Atualizado <t:{int(datetime.now(TZ).timestamp())}:R>"
+        try:
+            if painel is not None:
+                try:
+                    painel = await painel.edit(content=conteudo)
+                except discord.NotFound:
+                    painel = None  # alguém apagou: cria de novo
+            if painel is None:
+                painel = await canal.send(conteudo)
+                try:
+                    await painel.pin(reason="Painel do ranking de monstros")
+                except discord.HTTPException:
+                    print("Sem permissão para fixar o painel (precisa de 'Fixar mensagens').")
+        except discord.HTTPException as erro:
+            print(f"Erro ao atualizar o painel: {erro}")
+            return
+        PAINEIS[guild_id] = painel
+        TEXTO_PAINEL[guild_id] = texto
+
+
+@tasks.loop(minutes=10)
+async def manter_paineis():
+    """Atualiza os painéis de tempos em tempos (virada do mês, sequências, apelidos)."""
+    for guild in bot.guilds:
+        await atualizar_painel(guild.id)
+
+
+@manter_paineis.before_loop
+async def antes_dos_paineis():
+    await bot.wait_until_ready()
+
+
 class MonsterBot(discord.Client):
     def __init__(self):
         intents = discord.Intents.default()
@@ -582,10 +689,19 @@ async def on_ready():
     print(f"Modelo de detecção carregado: {MODELO_PATH}")
     if not checar_fim_de_mes.is_running():
         checar_fim_de_mes.start()
+    if not manter_paineis.is_running():
+        manter_paineis.start()  # a primeira volta já cria/atualiza o painel
 
 
 @bot.event
 async def on_message(message: discord.Message):
+    # Apaga o aviso "MONSTRO fixou uma mensagem" que o Discord cria ao fixar o painel
+    if message.type == discord.MessageType.pins_add and bot.user and message.author.id == bot.user.id:
+        try:
+            await message.delete()
+        except discord.HTTPException:
+            pass
+        return
     if message.author.bot or message.guild is None:
         return
     # Mantém o apelido atualizado sempre que a pessoa manda qualquer mensagem
@@ -658,7 +774,6 @@ async def registrar(message: discord.Message, qtd: int, linha_ia: str = None):
         )
         total = total_mes_usuario(conn, guild_id, user_id)
         atual, _ = sequencias(conn, guild_id, user_id)
-        ranking_txt = montar_ranking(conn, guild_id)
         ranking_depois = posicoes(conn, guild_id)
 
     dia_depois = dia_antes + qtd
@@ -679,8 +794,9 @@ async def registrar(message: discord.Message, qtd: int, linha_ia: str = None):
 
     if linha_ia:
         linhas.insert(1, linha_ia)
-    await message.reply("\n".join(linhas) + "\n\n" + ranking_txt)
+    await message.reply("\n".join(linhas))  # o ranking completo fica no painel fixado
     await sincronizar_cargos(message.guild, message.channel)
+    await atualizar_painel(guild_id)
 
 
 @bot.tree.command(name="ranking", description="Ranking de monstros do mês")
@@ -786,6 +902,7 @@ async def desfazer(interaction: discord.Interaction):
     )
     if interaction.guild:
         await sincronizar_cargos(interaction.guild, interaction.channel)
+        await atualizar_painel(interaction.guild_id)
 
 
 if __name__ == "__main__":
