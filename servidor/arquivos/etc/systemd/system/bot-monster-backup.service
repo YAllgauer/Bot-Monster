@@ -1,0 +1,6 @@
+[Unit]
+Description=Backup do banco do Bot Monster
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/bot-monster-backup

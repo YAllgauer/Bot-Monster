@@ -1,0 +1,23 @@
+#!/bin/bash
+# Ações permitidas no Bot Monster. Rodado via sudo pelo comando "bot".
+set -euo pipefail
+COMPOSE=(docker compose -f /opt/bot-monster/app/compose.yml)
+[ -f /opt/bot-monster/app/compose.yml ] || [ "${1:-}" = "atualizar" ] || [ -z "${1:-}" ] || { echo "O bot ainda não foi instalado (rode: bot atualizar)."; exit 1; }
+case "${1:-}" in
+  status)       "${COMPOSE[@]}" ps --format "table {{.Name}}\t{{.Status}}\t{{.RunningFor}}" ;;
+  logs)         n="${2:-50}"
+                [[ "$n" =~ ^[0-9]{1,4}$ ]] || { echo "uso: bot logs [número de linhas]"; exit 1; }
+                "${COMPOSE[@]}" logs --no-color --tail "$n" ;;
+  logs-ao-vivo) exec "${COMPOSE[@]}" logs --no-color --tail 20 -f ;;
+  reiniciar)    "${COMPOSE[@]}" restart; echo "Bot reiniciado." ;;
+  atualizar)    exec /usr/local/bin/bot-monster-atualizar ;;
+  *)            cat <<'AJUDA'
+Comandos do Bot Monster:
+  bot status          mostra se o bot está rodando
+  bot logs [N]        últimas N linhas do log (padrão 50)
+  bot logs-ao-vivo    acompanha o log em tempo real (Ctrl+C para sair)
+  bot reiniciar       reinicia o bot
+  bot atualizar       baixa a versão nova do GitHub e publica
+AJUDA
+                [ -z "${1:-}" ] || exit 1 ;;
+esac

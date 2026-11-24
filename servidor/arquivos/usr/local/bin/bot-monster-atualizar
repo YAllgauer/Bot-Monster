@@ -1,0 +1,30 @@
+#!/bin/bash
+# Baixa a versão mais nova do GitHub e recria o container do bot se algo mudou.
+# Só roda quando alguém manda (bot atualizar). Não há atualização automática.
+# Uso: bot-monster-atualizar            (atualiza se tiver novidade)
+#      bot-monster-atualizar --forcar   (reconstrói e reinicia mesmo sem novidade)
+set -euo pipefail
+APP=/opt/bot-monster/app
+REPO=git@github.com:YAllgauer/Bot-Monster.git
+como_monster() { sudo -u monster -H "$@"; }
+
+mudou=0
+if [ ! -d "$APP/.git" ]; then
+  como_monster git clone -q "$REPO" "$APP"
+  mudou=1
+else
+  como_monster git -C "$APP" fetch -q origin main
+  if [ "$(como_monster git -C "$APP" rev-parse HEAD)" != "$(como_monster git -C "$APP" rev-parse origin/main)" ]; then
+    como_monster git -C "$APP" reset -q --hard origin/main
+    mudou=1
+  fi
+fi
+
+if [ "$mudou" = 1 ] || [ "${1:-}" = "--forcar" ]; then
+  docker compose -f "$APP/compose.yml" up -d --build --remove-orphans --quiet-pull
+  docker image prune -f >/dev/null
+  systemctl enable -q --now bot-monster-backup.timer
+  echo "Bot rodando a versão: $(como_monster git -C "$APP" log -1 --format='%h %s')"
+else
+  echo "Nada novo no GitHub."
+fi

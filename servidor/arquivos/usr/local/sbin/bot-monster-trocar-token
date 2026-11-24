@@ -1,0 +1,36 @@
+#!/bin/bash
+# Troca o token do bot (até 3 tentativas), grava em /etc/bot-monster.env e recria o container.
+set -uo pipefail
+ENV=/etc/bot-monster.env
+
+for tentativa in 1 2 3; do
+  read -rsp "Token: " token; echo
+  token="${token//[$'\r\n ']/}"
+  [[ "$token" =~ ^[A-Za-z0-9._-]{50,120}$ ]] && break
+  token=""
+  [ "$tentativa" -lt 3 ] && echo "Token inválido, tente novamente."
+done
+if [ -z "$token" ]; then
+  echo "bot-monster: 3 tentativas incorretas"
+  exit 1
+fi
+
+tmp=$(mktemp)
+{ printf 'DISCORD_TOKEN=%s\n' "$token"; [ -f "$ENV" ] && grep -v '^DISCORD_TOKEN=' "$ENV"; } > "$tmp"
+install -m 600 -o root -g root "$tmp" "$ENV"; rm -f "$tmp"
+
+# Servidor novo: o bot ainda não foi instalado, então só guarda o token
+if [ ! -f /opt/bot-monster/app/compose.yml ]; then
+  echo "Token salvo. O bot liga no primeiro: bot atualizar"
+  exit 0
+fi
+docker compose -f /opt/bot-monster/app/compose.yml up -d --force-recreate --quiet-pull >/dev/null 2>&1
+
+for _ in $(seq 1 20); do
+  logs=$(docker logs bot-monster --since 2m 2>&1)
+  if grep -q "Bot conectado" <<<"$logs"; then echo "Token atualizado."; exit 0; fi
+  if grep -qiE "Improper token|LoginFailure|401" <<<"$logs"; then echo "bot-monster: token recusado pelo Discord"; exit 1; fi
+  sleep 3
+done
+echo "bot-monster: sem resposta do Discord"
+exit 1

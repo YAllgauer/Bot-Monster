@@ -1,0 +1,5 @@
+# Scripts e configs rodam no Linux: sempre com fim de linha LF, mesmo editados no Windows
+* text=auto eol=lf
+*.onnx binary
+*.pt binary
+*.zip binary

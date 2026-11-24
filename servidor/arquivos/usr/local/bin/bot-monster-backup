@@ -1,0 +1,8 @@
+#!/bin/bash
+# Cópia diária do banco do ranking; guarda os últimos 30 dias.
+set -euo pipefail
+DB=/var/lib/bot-monster/monster.db
+DEST=/var/backups/bot-monster
+[ -f "$DB" ] || exit 0
+sqlite3 "$DB" ".backup '$DEST/monster-$(date +%F).db'"
+find "$DEST" -name 'monster-*.db' -mtime +30 -delete
