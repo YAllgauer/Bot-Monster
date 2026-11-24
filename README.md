@@ -28,6 +28,21 @@ Comandos: `/ranking`, `/total`, `/meus`, `/streak`, `/recordes`, `/desfazer`.
 | `MODELO_PATH` | não | Caminho do modelo ONNX (padrão `modelo/monster.onnx`) |
 | `PORT` | não | Porta do servidor HTTP de health check (o Render define sozinho) |
 
+## Servidor próprio (Docker)
+
+O bot roda num container Docker (`Dockerfile` + `compose.yml`). No servidor:
+
+| Caminho | O que é |
+|---|---|
+| `/opt/bot-monster/app` | Clone deste repositório |
+| `/etc/bot-monster.env` | `DISCORD_TOKEN` e `CANAL_ID` (fora do Git, só o root lê) |
+| `/var/lib/bot-monster/monster.db` | Banco do ranking, montado no container em `/dados` |
+| `/var/backups/bot-monster/` | Backup diário do banco (30 dias) |
+
+A atualização é **manual**: depois do `git push`, rode `bot atualizar` no servidor. Ele baixa a versão nova, reconstrói o container e reinicia o bot; o ranking não é afetado.
+
+Comandos (qualquer integrante do grupo `bot-gerenciar`): `bot status`, `bot logs [N]`, `bot logs-ao-vivo`, `bot reiniciar`, `bot atualizar`.
+
 ## Deploy no Render (plano grátis)
 
 1. No [Render](https://dashboard.render.com), clique em **New → Blueprint** e escolha este repositório. Ele lê o `render.yaml` e cria o Web Service `bot-monster`.

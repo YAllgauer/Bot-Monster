@@ -1,0 +1,24 @@
+# Bot Monster no Docker.
+# No servidor: docker compose up -d --build   (o comando "bot atualizar" faz isso sozinho)
+name: bot-monster
+
+services:
+  bot:
+    build: .
+    image: bot-monster
+    container_name: bot-monster
+    restart: unless-stopped
+    # Token e CANAL_ID ficam fora do GitHub, num arquivo do servidor
+    env_file:
+      - ${BOT_ENV_FILE:-/etc/bot-monster.env}
+    environment:
+      DB_PATH: /dados/monster.db
+    # Banco do ranking fica fora do container: não se perde ao atualizar
+    volumes:
+      - ${BOT_DADOS:-/var/lib/bot-monster}:/dados
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

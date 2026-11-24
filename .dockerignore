@@ -1,0 +1,14 @@
+.git
+.gitignore
+.dockerignore
+__pycache__/
+*.pyc
+*.db
+*.log
+.env
+token.txt
+README.md
+render.yaml
+.python-version
+ia_latas/
+modelo/monster.pt
