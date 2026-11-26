@@ -16,7 +16,8 @@ principalmente as cinco abaixo.
 - **Uma instância só:** o bot roda no servidor. Não rode no PC ao mesmo tempo (cada lata contaria em dobro).
 - **Atualização manual:** `git push` e depois, no servidor, `bot atualizar` (ou `bot-monster-atualizar`).
   O ranking (`/var/lib/bot-monster/monster.db`) não é afetado.
-- **"git push" do Yan = commit + push.** Autor: `YAllgauer <YAllgauer@users.noreply.github.com>`.
+- **"git push" do Yan = commit + push.** Autor: `YAllgauer <YAllgauer@users.noreply.github.com>`, sem
+  linha `Co-Authored-By` nem outra atribuição ao Claude.
   Nunca faça commit de segredos ou do `monster.db`.
 - **Mudou algo em `servidor/arquivos/`? Aplique também no servidor**, e vice-versa: é um espelho dos
   arquivos de lá.
