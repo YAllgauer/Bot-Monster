@@ -7,7 +7,7 @@ Bot do Discord que conta latas de Monster: texto (`+1`, `abri 2 monsters`) ou **
 numa mensagem fixada que o bot atualiza sozinho. Detalhes no [README.md](README.md).
 
 **O servidor (VPS, Caddy, Passbolt, segurança, regras gerais) está no repositório `YAllgauer/drakeshsrv`**
-(pasta `Documents\drakesh\drakesh-servidor`, ver o `CLAUDE.md` de lá). As regras de lá valem aqui também,
+(pasta `Documents\drakesh\drakeshsrv`, ver o `CLAUDE.md` de lá). As regras de lá valem aqui também,
 principalmente as cinco abaixo.
 
 ## Regras principais

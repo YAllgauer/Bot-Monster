@@ -1,5 +1,5 @@
 #!/bin/bash
-# Instala o Bot Monster num servidor que já tem a base (repositório drakesh-servidor: Docker,
+# Instala o Bot Monster num servidor que já tem a base (repositório drakeshsrv: Docker,
 # firewall, SSH, atualizações). Rodando como root. Pode ser rodado de novo sem problema.
 #
 # Do PC:   scp -r servidor root@IP:/root/bot-monster-servidor
