@@ -36,5 +36,9 @@ principalmente as cinco abaixo.
 
 ## Conferir o bot
 ```
-ssh root@189.24.11.86 'docker ps --filter name=bot-monster; docker logs bot-monster --tail 30'
+ssh root@servidor.drakesh.tech 'docker ps --filter name=bot-monster; docker logs bot-monster --tail 30'
 ```
+O monitoramento do servidor (`https://grafana.drakesh.tech`) também vigia o bot:
+- **ContainerParado:** avisa no canal privado do Discord se o container `bot-monster` parar;
+- **BackupAtrasado:** avisa se o backup do ranking (todo dia às 4h) atrasar;
+- **Grafana:** mostra o consumo de CPU e de memória do bot.
