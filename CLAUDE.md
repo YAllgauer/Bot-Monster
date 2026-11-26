@@ -1,0 +1,39 @@
+# CLAUDE.md — Bot Monster
+
+Contexto para o Claude trabalhar neste repositório. Responda sempre em **português**.
+
+Bot do Discord que conta latas de Monster: texto (`+1`, `abri 2 monsters`) ou **foto**. Uma IA YOLOv8 de
+1 classe, rodando em ONNX pelo OpenCV, sem PyTorch, confere se há lata (confiança ≥ 0,5). Ranking mensal
+numa mensagem fixada que o bot atualiza sozinho. Detalhes no [README.md](README.md).
+
+**O servidor (VPS, Caddy, Passbolt, segurança, regras gerais) está no repositório `YAllgauer/drakeshsrv`**
+(pasta `Documents\drakesh\drakesh-servidor`, ver o `CLAUDE.md` de lá). As regras de lá valem aqui também,
+principalmente as cinco abaixo.
+
+## Regras principais
+- **O token do bot nunca passa pelo chat nem vai para o git.** Ele existe só em `/etc/bot-monster.env`
+  no servidor. Para trocar: `ssh -t root@189.24.11.86 bot-monster-trocar-token` (a pessoa cola no terminal).
+- **Uma instância só:** o bot roda no servidor. Não rode no PC ao mesmo tempo (cada lata contaria em dobro).
+- **Atualização manual:** `git push` e depois, no servidor, `bot atualizar` (ou `bot-monster-atualizar`).
+  O ranking (`/var/lib/bot-monster/monster.db`) não é afetado.
+- **"git push" do Yan = commit + push.** Autor: `YAllgauer <YAllgauer@users.noreply.github.com>`.
+  Nunca faça commit de segredos ou do `monster.db`.
+- **Mudou algo em `servidor/arquivos/`? Aplique também no servidor**, e vice-versa: é um espelho dos
+  arquivos de lá.
+
+## Onde fica cada coisa
+| Aqui | No servidor |
+|---|---|
+| `bot_monster_discord.py`, `Dockerfile`, `compose.yml` | clone em `/opt/bot-monster/app` (usuário `monster`, deploy key só leitura); container `bot-monster` |
+| `modelo/monster.onnx` (usado) e `monster.pt` (retreino) | dentro da imagem |
+| `servidor/arquivos/` | `bot`, `bot-monster-atualizar`, `bot-monster-backup`, `bot-monster-ctl`, `bot-monster-trocar-token`, sudoers `bot-monster`, timer de backup (4h) |
+| `ia_latas/` | — (treino: `treinar_monster.py`, `testar_monster.py`) |
+| `render.yaml` | — (hospedagem antiga, não usada) |
+
+**Canal das latas:** `CANAL_ID=1572409337970827287`. O painel fixado é achado pelo marcador
+`📌 **Ranking ao vivo`.
+
+## Conferir o bot
+```
+ssh root@189.24.11.86 'docker ps --filter name=bot-monster; docker logs bot-monster --tail 30'
+```

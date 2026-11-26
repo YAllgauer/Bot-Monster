@@ -18,7 +18,7 @@ Comandos: `/ranking`, `/total`, `/meus`, `/streak`, `/recordes`, `/desfazer`.
 | `modelo/monster.onnx` | Modelo de detecção usado pelo bot (roda com OpenCV, sem PyTorch) |
 | `modelo/monster.pt` | O mesmo modelo no formato do ultralytics (para testes/retreino) |
 | `Dockerfile`, `compose.yml` | Container do bot (como ele roda no servidor) |
-| `servidor/` | Instalação e scripts do servidor (ver abaixo) |
+| `servidor/` | Instalação do bot no servidor e scripts dele (`bot`, atualização, backup, token) |
 | `ia_latas/` | Dataset e scripts para treinar o modelo de novo |
 | `render.yaml` | Configuração antiga do Render (não usada mais) |
 
@@ -64,21 +64,22 @@ A atualização é **manual**: depois do `git push`, alguém roda `bot atualizar
 | Comando | O que faz |
 |---|---|
 | `bot-monster-trocar-token` | Troca o token do bot (pede o token sem mostrar na tela) |
-| `bot-monster-novo-integrante <usuario> [admin]` | Cria um integrante com senha aleatória (troca obrigatória no 1º login). Com `admin`, ganha sudo |
 | `bot-monster-atualizar --forcar` | Reconstrói o container mesmo sem novidade no GitHub |
+| `usermod -aG bot-gerenciar <usuario>` | Libera o comando `bot` para um integrante |
 
-Segurança já configurada: firewall (só SSH), root só com chave SSH, fail2ban, atualizações de segurança automáticas com reinício às 5h quando necessário, integrantes limitados ao comando `bot`.
+Usuários SSH, firewall, Caddy, backups no PC e o resto do servidor ficam no repositório **YAllgauer/drakeshsrv**
+(pasta `Documents/drakesh/drakesh-servidor`). Este repositório tem só o que é do bot.
 
-### Montar um servidor novo
+### Instalar o bot num servidor
 
-O `servidor/instalar.sh` deixa um Ubuntu 24.04 recém-criado igual ao atual. Antes, o root precisa entrar com chave SSH.
+Num servidor que já tem a base do drakeshsrv (Docker, firewall, SSH):
 
 ```powershell
-scp -r servidor root@NOVO-IP:/root/servidor
-ssh root@NOVO-IP bash /root/servidor/instalar.sh
+scp -r servidor root@IP:/root/bot-monster-servidor
+ssh root@IP bash /root/bot-monster-servidor/instalar.sh
 ```
 
-No fim ele mostra os próximos passos: liberar a chave do servidor no GitHub (*Settings → Deploy keys*), `bot-monster-trocar-token`, `bot-monster-atualizar` e criar os integrantes. Ele pode ser rodado de novo sem problema.
+No fim ele mostra os próximos passos: liberar a chave do servidor no GitHub (*Settings → Deploy keys*), `bot-monster-trocar-token` e `bot-monster-atualizar`. Ele pode ser rodado de novo sem problema.
 
 ## Rodar no PC
 

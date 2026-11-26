@@ -1,8 +1,0 @@
-// Reinicia sozinho às 5h, só quando alguma atualização exigir (ex.: kernel novo).
-// O bot volta sozinho: o Docker liga com o sistema e o container é "restart: unless-stopped".
-Unattended-Upgrade::Automatic-Reboot "true";
-Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
-Unattended-Upgrade::Automatic-Reboot-Time "05:00";
-// Remove kernels antigos e dependências que não são mais usadas
-Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
-Unattended-Upgrade::Remove-Unused-Dependencies "true";
