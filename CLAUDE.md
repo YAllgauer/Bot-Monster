@@ -12,7 +12,8 @@ principalmente as cinco abaixo.
 
 ## Regras principais
 - **O token do bot nunca passa pelo chat nem vai para o git.** Ele existe só em `/etc/bot-monster.env`
-  no servidor. Para trocar: `ssh -t root@189.24.11.86 bot-monster-trocar-token` (a pessoa cola no terminal).
+  no servidor. Para trocar: `ssh -t root@drakeshsrv bot-monster-trocar-token` (a pessoa cola no terminal).
+  **O SSH só funciona pela VPN (Tailscale)**: o app precisa estar ligado no PC.
 - **Uma instância só:** o bot roda no servidor. Não rode no PC ao mesmo tempo (cada lata contaria em dobro).
 - **Atualização manual:** `git push` e depois, no servidor, `bot atualizar` (ou `bot-monster-atualizar`).
   O ranking (`/var/lib/bot-monster/monster.db`) não é afetado.
@@ -36,7 +37,7 @@ principalmente as cinco abaixo.
 
 ## Conferir o bot
 ```
-ssh root@servidor.drakesh.tech 'docker ps --filter name=bot-monster; docker logs bot-monster --tail 30'
+ssh root@drakeshsrv 'docker ps --filter name=bot-monster; docker logs bot-monster --tail 30'
 ```
 O monitoramento do servidor (`https://grafana.drakesh.tech`) também vigia o bot:
 - **ContainerParado:** avisa no canal privado do Discord se o container `bot-monster` parar;
