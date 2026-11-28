@@ -67,7 +67,7 @@ A atualização é **manual**: depois do `git push`, alguém roda `bot atualizar
 | `bot-monster-atualizar --forcar` | Reconstrói o container mesmo sem novidade no GitHub |
 | `usermod -aG bot-gerenciar <usuario>` | Libera o comando `bot` para um integrante |
 
-Usuários SSH, firewall, Caddy, backups no PC e o resto do servidor ficam no repositório **YAllgauer/drakeshsrv**
+Usuários SSH, firewall, Caddy, backups no PC e o resto do servidor ficam no repositório **Drakesh-do-disc/drakeshsrv**
 (pasta `Documents/drakesh/drakeshsrv`). Este repositório tem só o que é do bot.
 
 ### Instalar o bot num servidor

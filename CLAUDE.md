@@ -6,7 +6,7 @@ Bot do Discord que conta latas de Monster: texto (`+1`, `abri 2 monsters`) ou **
 1 classe, rodando em ONNX pelo OpenCV, sem PyTorch, confere se há lata (confiança ≥ 0,5). Ranking mensal
 numa mensagem fixada que o bot atualiza sozinho. Detalhes no [README.md](README.md).
 
-**O servidor (VPS, Caddy, Passbolt, segurança, regras gerais) está no repositório `YAllgauer/drakeshsrv`**
+**O servidor (VPS, Caddy, Passbolt, segurança, regras gerais) está no repositório `Drakesh-do-disc/drakeshsrv`**
 (pasta `Documents\drakesh\drakeshsrv`, ver o `CLAUDE.md` de lá). As regras de lá valem aqui também,
 principalmente as cinco abaixo.
 
