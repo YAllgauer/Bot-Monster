@@ -111,8 +111,10 @@ Abra [`ia_latas/treinar_colab.ipynb`](ia_latas/treinar_colab.ipynb) no [Colab](h
 
 Ponha `monster.onnx` e `monster.pt` em `modelo/`, dê `git push` e rode `bot atualizar` no servidor.
 
-Dataset atual (29/11): **669 imagens**. São 604 do Roboflow do Henrique (`My First Project v1`) e 65 do antigo,
-divididas em 70% treino, 20% validação e 10% teste (469/134/66), com 90 fotos sem Monster (exemplos negativos). O `.zip` (~100 MB) **não vai para o
+Dataset atual (29/11): **790 imagens**. São 725 do Roboflow do Henrique (`My First Project v2`, com 121 fotos de
+outras latas e energéticos marcadas como Null) e 65 do antigo. Divisão 536/170/84, com 211 fotos sem Monster
+(exemplos negativos). O notebook manda 20% das fotos sem Monster do treino para a validação e 10% para o teste
+(`REDISTRIBUIR_NEGATIVAS`), porque o Roboflow tinha posto todas as novas no treino. O `.zip` (~100 MB) **não vai para o
 git**: o GitHub recusa arquivos acima de 100 MB.
 
 ### No PC (CPU, dataset antigo)
