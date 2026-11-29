@@ -98,6 +98,25 @@ O bot rodou no plano grátis do Render antes do servidor próprio (`render.yaml`
 
 ## Treinar o modelo de novo
 
+### Na GPU do Google Colab (recomendado)
+
+Abra [`ia_latas/treinar_colab.ipynb`](ia_latas/treinar_colab.ipynb) no [Colab](https://colab.research.google.com)
+(Arquivo → Fazer upload de notebook), escolha o ambiente **GPU (T4)** e rode tudo. Ele:
+1. recebe os dois `.zip` do Roboflow (formato YOLOv8), pelo Google Drive ou por upload, e junta num só: o novo
+   (1 classe `monster`) e o antigo (15 sabores viram `monster`; a classe `none` vira exemplo negativo);
+2. treina o `yolov8n` (até 150 épocas, para sozinho se não melhorar em 30);
+3. mostra a nota no conjunto de teste e quantas fotos de teste a regra do bot (confiança ≥ 0,5) acerta;
+4. exporta o ONNX (640, opset 12) e confere com o OpenCV que a saída é `(1, 5, 8400)`, igual ao bot;
+5. baixa `monster.onnx`, `monster.pt` e `resultados.zip`.
+
+Ponha `monster.onnx` e `monster.pt` em `modelo/`, dê `git push` e rode `bot atualizar` no servidor.
+
+Dataset atual (29/11): **669 imagens**. São 604 do Roboflow do Henrique (`My First Project v1`) e 65 do antigo,
+divididas em 70% treino, 20% validação e 10% teste (469/134/66), com 90 fotos sem Monster (exemplos negativos). O `.zip` (~100 MB) **não vai para o
+git**: o GitHub recusa arquivos acima de 100 MB.
+
+### No PC (CPU, dataset antigo)
+
 Precisa do ultralytics (`pip install ultralytics onnx`), que **não** é usado pelo bot.
 
 ```powershell
@@ -109,4 +128,4 @@ yolo export model=runs/detect/monster_unico/weights/best.pt format=onnx imgsz=64
 
 Depois copie o `best.onnx` gerado para `modelo/monster.onnx` (e o `best.pt` para `modelo/monster.pt`).
 
-Dataset: [monster_energy (Roboflow Universe)](https://universe.roboflow.com/necobot/monster_energy-xd1jn/dataset/1), licença CC BY 4.0.
+Dataset antigo: [monster_energy (Roboflow Universe)](https://universe.roboflow.com/necobot/monster_energy-xd1jn/dataset/1), licença CC BY 4.0.

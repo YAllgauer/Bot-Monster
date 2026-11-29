@@ -29,7 +29,7 @@ principalmente as cinco abaixo.
 | `bot_monster_discord.py`, `Dockerfile`, `compose.yml` | clone em `/opt/bot-monster/app` (usuário `monster`, deploy key só leitura); container `bot-monster` |
 | `modelo/monster.onnx` (usado) e `monster.pt` (retreino) | dentro da imagem |
 | `servidor/arquivos/` | `bot`, `bot-monster-atualizar`, `bot-monster-backup`, `bot-monster-ctl`, `bot-monster-trocar-token`, sudoers `bot-monster`, timer de backup (4h) |
-| `ia_latas/` | — (treino: `treinar_monster.py`, `testar_monster.py`) |
+| `ia_latas/` | — (treino na GPU do Colab: `treinar_colab.ipynb`; no PC: `treinar_monster.py`, `testar_monster.py`) |
 | `render.yaml` | — (hospedagem antiga, não usada) |
 
 **Canal das latas:** `CANAL_ID=1572409337970827287`. O painel fixado é achado pelo marcador

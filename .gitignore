@@ -15,3 +15,6 @@ ia_latas/dataset_monster/
 ia_latas/runs/
 *.log
 yolov8n.pt
+# Datasets grandes do Roboflow (o antigo, de 3 MB, continua no git)
+ia_latas/*.zip
+!ia_latas/monster_energy.v1i.yolov8.zip
