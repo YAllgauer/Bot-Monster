@@ -20,13 +20,15 @@ principalmente as cinco abaixo.
 - **"git push" do Yan = commit + push.** Autor: `YAllgauer <YAllgauer@users.noreply.github.com>`, sem
   linha `Co-Authored-By` nem outra atribuição ao Claude.
   Nunca faça commit de segredos ou do `monster.db`.
+  **Remotes:** `origin` = `Drakesh-do-disc/Bot-Monster` (o principal; o push dispara o aviso no canal de alertas) e
+  `pessoal` = `YAllgauer/Bot-Monster` (cópia). Envie para os dois: `git push origin main` e `git push pessoal main`.
 - **Mudou algo em `servidor/arquivos/`? Aplique também no servidor**, e vice-versa: é um espelho dos
   arquivos de lá.
 
 ## Onde fica cada coisa
 | Aqui | No servidor |
 |---|---|
-| `bot_monster_discord.py`, `Dockerfile`, `compose.yml` | clone em `/opt/bot-monster/app` (usuário `monster`, deploy key só leitura); container `bot-monster` |
+| `bot_monster_discord.py`, `Dockerfile`, `compose.yml` | clone de `Drakesh-do-disc/Bot-Monster` em `/opt/bot-monster/app` (usuário `monster`, deploy key só leitura cadastrada no repositório da organização desde 29/11); container `bot-monster` |
 | `modelo/monster.onnx` (usado) e `monster.pt` (retreino) | dentro da imagem |
 | `servidor/arquivos/` | `bot`, `bot-monster-atualizar`, `bot-monster-backup`, `bot-monster-ctl`, `bot-monster-trocar-token`, sudoers `bot-monster`, timer de backup (4h) |
 | `ia_latas/` | — (treino na GPU do Colab: `treinar_colab.ipynb`; no PC: `treinar_monster.py`, `testar_monster.py`) |

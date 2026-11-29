@@ -5,7 +5,7 @@
 #      bot-monster-atualizar --forcar   (reconstrói e reinicia mesmo sem novidade)
 set -euo pipefail
 APP=/opt/bot-monster/app
-REPO=git@github.com:YAllgauer/Bot-Monster.git
+REPO=git@github.com:Drakesh-do-disc/Bot-Monster.git
 como_monster() { sudo -u monster -H "$@"; }
 
 mudou=0
