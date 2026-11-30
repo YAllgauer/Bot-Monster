@@ -9,6 +9,7 @@ from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import aiohttp
 import cv2
 import discord
 import numpy as np
@@ -34,6 +35,10 @@ DB_PATH = os.environ.get("DB_PATH", "monster.db")
 # Opcional: ID do canal onde o bot conta e faz os anúncios. Se vazio, usa o último canal em que alguém registrou.
 CANAL_ID = int(os.environ["CANAL_ID"]) if os.environ.get("CANAL_ID") else None
 TZ = ZoneInfo("America/Sao_Paulo")
+# Site do ranking (https://monstro.drakesh.tech): o bot manda um resumo para ele depois de cada registro
+# e a cada 5 minutos. Sem as duas variáveis, nada é enviado.
+SITE_URL = os.environ.get("SITE_URL", "").rstrip("/")
+SITE_TOKEN = os.environ.get("SITE_TOKEN", "")
 MAX_POR_MENSAGEM = 20
 MARCOS_STREAK = {3, 7, 14, 21, 30}
 # Cargos do top 3 do mês (o bot cria se não existirem)
@@ -599,6 +604,72 @@ async def atualizar_painel(guild_id):
         TEXTO_PAINEL[guild_id] = texto
 
 
+# ---------- Site do ranking ----------
+def montar_snapshot():
+    """Resumo por pessoa e por dia de todos os servidores (formato versao 1 do site)."""
+    usuarios = {}
+    dias = {}
+    with conectar() as conn:
+        for guild_id, user_id, nome in conn.execute("SELECT guild_id, user_id, nome FROM usuarios"):
+            usuarios.setdefault(guild_id, {})[str(user_id)] = nome
+        for guild_id, user_id, nome, dia, qtd, ultimo in conn.execute(
+            "SELECT chat_id, user_id, MAX(nome), substr(criado_em,1,10) AS d, SUM(qtd), MAX(criado_em) "
+            "FROM registros GROUP BY chat_id, user_id, d"
+        ):
+            dias.setdefault(guild_id, []).append([str(user_id), dia, qtd, ultimo])
+            usuarios.setdefault(guild_id, {}).setdefault(str(user_id), nome)
+    return {
+        "versao": 1,
+        "gerado_em": datetime.now(TZ).isoformat(timespec="seconds"),
+        "servidores": [
+            {"guild_id": str(g), "usuarios": usuarios.get(g, {}), "dias": d} for g, d in dias.items()
+        ],
+    }
+
+
+async def enviar_snapshot():
+    if not (SITE_URL and SITE_TOKEN):
+        return
+    try:
+        corpo = await asyncio.to_thread(montar_snapshot)
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as sessao:
+            async with sessao.post(
+                f"{SITE_URL}/api/snapshot", json=corpo,
+                headers={"Authorization": f"Bearer {SITE_TOKEN}"},
+            ) as resp:
+                if resp.status != 200:
+                    print(f"Site do ranking respondeu {resp.status}: {(await resp.text())[:200]}")
+    except Exception as erro:  # o site fora do ar não pode atrapalhar o bot
+        print(f"Não deu para mandar o resumo ao site: {erro}")
+
+
+_envio_site = None
+
+
+def agendar_snapshot():
+    """Manda o resumo daqui a 3 s; registros seguidos nesse intervalo vão num envio só."""
+    global _envio_site
+    if not (SITE_URL and SITE_TOKEN) or (_envio_site and not _envio_site.done()):
+        return
+
+    async def depois():
+        await asyncio.sleep(3)
+        await enviar_snapshot()
+
+    _envio_site = asyncio.create_task(depois())
+
+
+@tasks.loop(minutes=5)
+async def manter_site():
+    """Reenvia de tempos em tempos (apelidos novos, virada do dia, site reiniciado)."""
+    await enviar_snapshot()
+
+
+@manter_site.before_loop
+async def antes_do_site():
+    await bot.wait_until_ready()
+
+
 @tasks.loop(minutes=10)
 async def manter_paineis():
     """Atualiza os painéis de tempos em tempos (virada do mês, sequências, apelidos)."""
@@ -731,6 +802,9 @@ async def on_ready():
         checar_fim_de_mes.start()
     if not manter_paineis.is_running():
         manter_paineis.start()  # a primeira volta já cria/atualiza o painel
+    if SITE_URL and SITE_TOKEN and not manter_site.is_running():
+        manter_site.start()
+        print(f"Mandando o ranking para {SITE_URL}")
 
 
 @bot.event
@@ -837,6 +911,7 @@ async def registrar(message: discord.Message, qtd: int, linha_ia: str = None):
     await message.reply("\n".join(linhas))  # o ranking completo fica no painel fixado
     await sincronizar_cargos(message.guild, message.channel)
     await atualizar_painel(guild_id)
+    agendar_snapshot()
 
 
 @bot.tree.command(name="ranking", description="Ranking de monstros do mês")
@@ -943,6 +1018,7 @@ async def desfazer(interaction: discord.Interaction):
     if interaction.guild:
         await sincronizar_cargos(interaction.guild, interaction.channel)
         await atualizar_painel(interaction.guild_id)
+    agendar_snapshot()
 
 
 # Quando o Discord bloqueia o IP (429 global, comum no IP compartilhado do Render grátis),
