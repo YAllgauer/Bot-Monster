@@ -6,6 +6,11 @@ Bot do Discord que conta latas de Monster: texto (`+1`, `abri 2 monsters`) ou **
 1 classe, rodando em ONNX pelo OpenCV, sem PyTorch, confere se há lata (confiança ≥ 0,5). Ranking mensal
 numa mensagem fixada que o bot atualiza sozinho. Detalhes no [README.md](README.md).
 
+**Painel web:** `https://monstro.drakesh.tech` (repo `Drakesh-do-disc/monstro-front`, do Henrique). O site não lê o
+banco: o bot manda o resumo em `POST /api/snapshot` (variáveis `SITE_URL` e `SITE_TOKEN`, só em `/etc/bot-monster.env`).
+O formato do resumo é combinado com o `server.js` do site: mudou um lado, confira o outro.
+O Henrique também mexe neste repositório. **Dê `git pull` antes de mudar.**
+
 **O servidor (VPS, Caddy, Passbolt, segurança, regras gerais) está no repositório `Drakesh-do-disc/drakeshsrv`**
 (pasta `Documents\drakesh\drakeshsrv`, ver o `CLAUDE.md` de lá). As regras de lá valem aqui também,
 principalmente as cinco abaixo.

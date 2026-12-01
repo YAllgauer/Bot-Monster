@@ -31,6 +31,8 @@ Comandos: `/ranking`, `/total`, `/meus`, `/streak`, `/recordes`, `/desfazer`.
 | `DB_PATH` | não | Caminho do banco SQLite (padrão `monster.db`; no Docker é `/dados/monster.db`) |
 | `MODELO_PATH` | não | Caminho do modelo ONNX (padrão `modelo/monster.onnx`) |
 | `PORT` | não | Liga um servidor HTTP de health check nessa porta (só era usado no Render) |
+| `SITE_URL` | não | Site que recebe o ranking (`https://monstro.drakesh.tech`). Com `SITE_TOKEN`, o bot manda o resumo em `POST /api/snapshot` a cada registro e a cada 5 minutos |
+| `SITE_TOKEN` | não | Senha do envio ao site (a mesma do `SNAPSHOT_TOKEN` do `monstro-front`). **Segredo:** só em `/etc/bot-monster.env` |
 
 ## Servidor (hospedagem atual)
 
@@ -43,7 +45,7 @@ O bot roda num VPS Ubuntu 24.04, num container Docker.
 | `/opt/bot-monster/app` | Clone deste repositório |
 | `/etc/bot-monster.env` | `DISCORD_TOKEN` e `CANAL_ID` (fora do Git, só o root lê) |
 | `/var/lib/bot-monster/monster.db` | Banco do ranking, montado no container em `/dados` |
-| `/var/backups/bot-monster/` | Backup diário do banco, às 4h (guarda 30 dias) |
+| `/var/backups/bot-monster/` | Backup diário do banco, às 4h (guarda 30 dias), **cifrado com age** (`monster-AAAA-MM-DD.db.age`). Para abrir, com a chave privada (fica no Passbolt, nunca no servidor): `age -d -i chave.txt monster-AAAA-MM-DD.db.age > monster.db` |
 
 ### Para os integrantes
 

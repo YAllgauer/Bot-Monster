@@ -1,8 +1,21 @@
 #!/bin/bash
-# Cópia diária do banco do ranking; guarda os últimos 30 dias.
+# Cópia diária do banco do ranking, cifrada com age (mesma chave pública dos backups do Passbolt e dos sites);
+# guarda os últimos 30 dias. A chave privada NÃO fica no servidor: está no Passbolt e no pendrive do Yan.
+# Para abrir: age -d -i <chave-privada> monster-AAAA-MM-DD.db.age > monster.db
 set -euo pipefail
 DB=/var/lib/bot-monster/monster.db
 DEST=/var/backups/bot-monster
+PUB=/etc/passbolt-backup.pub
 [ -f "$DB" ] || exit 0
-sqlite3 "$DB" ".backup '$DEST/monster-$(date +%F).db'"
-find "$DEST" -name 'monster-*.db' -mtime +30 -delete
+[ -s "$PUB" ] || { echo "sem a chave pública $PUB: backup não feito" >&2; exit 1; }
+
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+sqlite3 "$DB" ".backup '$TMP/monster.db'"
+[ "$(sqlite3 "$TMP/monster.db" 'PRAGMA integrity_check;')" = ok ] || { echo "cópia do banco corrompida" >&2; exit 1; }
+
+SAIDA="$DEST/monster-$(date +%F).db.age"
+age -r "$(cat "$PUB")" -o "$SAIDA.tmp" "$TMP/monster.db"
+chmod 600 "$SAIDA.tmp"
+mv "$SAIDA.tmp" "$SAIDA"
+find "$DEST" -name 'monster-*.db*' -mtime +30 -delete
