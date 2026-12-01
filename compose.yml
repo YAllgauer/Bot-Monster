@@ -17,6 +17,11 @@ services:
     volumes:
       - ${BOT_DADOS:-/var/lib/bot-monster}:/dados
     mem_limit: 512m
+    # Endurecimento (pentest 30/11): roda como usuário comum, sem ganho de privilégio, sem nenhuma
+    # capacidade especial do Linux e com limite de processos (usa ~6).
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    pids_limit: 128
     logging:
       driver: json-file
       options:
